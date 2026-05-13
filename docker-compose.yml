@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  # MySQL数据库
+  db:
+    image: mysql:8.0
+    container_name: ai-eleven-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ai_eleven
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: admin
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    restart: always
+    networks:
+      - ai-eleven-network
+
+  # 后端服务
+  backend:
+    build:
+      context: ./springboot-server
+      dockerfile: Dockerfile
+    container_name: ai-eleven-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/ai_eleven?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+    restart: always
+    networks:
+      - ai-eleven-network
+
+  # 前端服务
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-eleven-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+    networks:
+      - ai-eleven-network
+
+volumes:
+  mysql_data:
+
+networks:
+  ai-eleven-network:
+    driver: bridge
